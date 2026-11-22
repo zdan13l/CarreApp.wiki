@@ -2,6 +2,39 @@
 
 Registro cronológico de lo que se hizo, por bloque. Los más recientes arriba.
 
+## Estados de la Carrera, tutorial y reloj desde la rotación (2026-11-22, migración 0032, aplicada)
+- **Cuatro estados** (`events.phase`): *Deshabilitada* (borrador o historial), *Habilitada* (lista, sin actividad), *Iniciada* (corre el tiempo y las bases actúan) y *Terminada* (bloqueada, para validar). Un solo control, `PhaseControl`, en *Preparación → Carrera* y arriba de *En vivo*, con el estado en pasos y los botones que tocan: Habilitar, Iniciar, Terminar, Reiniciar, Deshabilitar. Todo pasa por `event_action()` en la base de datos.
+- **Habilitada:** bases y corredores ven sus pantallas con un aviso («La Carrera aún no empieza») y todos los botones desactivados; la base de datos lo exige (una base no puede confirmar llegada, calificar, avisar ni confirmar rotación hasta que se inicie). Botón **Ver tutorial** (solo bases y corredores): un recorrido por las pantallas y opciones (`Tutorial`, pasos en `lib/tutorials.ts`) que cambia de pestaña solo y señala los elementos.
+- **Iniciada:** corre el tiempo y se habilitan los botones. El reloj de la primera ronda cuenta desde el inicio de la Carrera.
+- **Terminada:** los botones se bloquean otra vez; el coordinador valida puntajes y top (puede corregir). **Deshabilitar** pasa al Historial y reinicia el avance como antes (descarga los resultados primero). **Reiniciar** (solo desde Terminada) borra el avance SIN Historial y deja la Carrera Habilitada para otra prueba.
+- **Reloj desde el aviso de rotación:** la demora cuenta desde el aviso de rotación de la ronda anterior (o desde que terminó el cruce, si no hubo aviso o es más tarde), en la base (cronómetro), en el corredor, en el coordinador y en `check_delays()`. Solo corre con la Carrera Iniciada.
+- La **X** de las ventanas emergentes (cuenta, equipo, sello, tutorial) ahora es roja.
+
+## Ronda en cuatro momentos y ajustes (2026-11-22)
+- **Ronda, una sola cosa a la vez (base):** 1) *En camino*: los dos grupos con su reloj, de dónde vienen y «Apurar» (uno o los dos) y, debajo, «Ya llegaron ambos grupos»; sin pasos ni tablero. 2) *Llegaron*: solo las tres etapas por calificar. 3) *Calificados*: solo el botón «Ya los dejé ir» de la tarjeta de rotación, que se habilita cuando llega el aviso del coordinador. 4) Al dejarlos ir arranca el siguiente cruce con su reloj. Se quitaron el banner «grupos en demora» y la tarjeta «Próxima ronda» (el reloj las reemplaza). Nota: el reloj cuenta desde que terminó el cruce anterior (igual que la alerta de demora), no desde el aviso de rotación.
+- **Resultados:** la fila del equipo vuelve a iluminarse de amarillo, pero solo mientras se mantiene presionada (el dedo debe quedarse quieto ~100 ms; se apaga al moverse o cuando el navegador toma el toque para hacer scroll) o con el puntero encima en el computador (`TeamNames`, `data-pressed`).
+- **Cancelar** del editor de ubicación ahora es rojo.
+
+## Barra sin campana, cronómetro de traslado y avisos a un grupo (2026-11-22, migración 0031, aplicada)
+- **Sin campana:** los interruptores de sonido y notificaciones pasaron a la hoja de la cuenta, entre «Modo oscuro» y «Cerrar sesión» (runner y base; `AppShell alerts` → `AccountMenu alerts`). Un punto dorado en el avatar avisa que el sonido está apagado. El nombre en la barra ya tiene más espacio. El aro dorado del avatar pequeño volvía a quedar blanco por una regla repetida más abajo: arreglado.
+- **Rotación:** la tarjeta «Equipos en rotación» solo aparece cuando el último cruce terminado tiene sus 3 etapas calificadas.
+- **Cronómetro de traslado (base):** con el cruce sin llegada confirmada, la tarjeta muestra cada grupo con «Viene de <base> · máximo N min» (el tiempo de ese tramo de *Cruces* o el máximo de la Carrera), un reloj que cuenta hacia atrás y pasa a «+m:ss de más» al cumplirse el tiempo, y un «Apurar» por grupo más «Apurar a los grupos» (los dos). Un grupo que juega otra vez en la misma base o que aún juega su cruce anterior no se puede apurar. Si queda tiempo, el diálogo avisa «Todavía les queda tiempo…» y deja apurar de todos modos. El banner de demora apura solo al grupo atrasado cuando es uno solo (`legInfo` en `lib/delays.ts`).
+- **Avisos a un grupo (0031):** `alerts.team_id`; el aviso y la notificación llegan solo a los corredores de ese grupo y el corredor del otro ni lo lee. 
+- **Mi base:** «Ubicación guardada» queda debajo de «Cambiar ubicación»; se quitaron «¿La base se movió?…» y «Toca el mapa para mover el punto»; los botones quedan «Usar mi ubicación» arriba y «Cancelar» / «Guardar ubicación» lado a lado; el nombre del sello también abre el sello grande.
+- **Resultados:** las filas de equipos ya no se iluminan de amarillo al desplazar (era el estilo `:hover` / `:active` de los botones dorados pegado por el tacto); solo un puntero real tiene un hover suave.
+
+## Preguntas con respuesta y ajustes de Mi base (2026-11-22, migración 0030, aplicada)
+- **Mínimo 5 preguntas con su respuesta:** en *Bases* cada base muestra 5 filas (pregunta y respuesta) y se pueden agregar hasta 10; para activar una Carrera cada base debe tener 5 completas (`event_problems`). En *Mi base* el inductor ve la respuesta debajo de cada pregunta. La carga masiva acepta hasta 10 columnas «Pregunta N» y «Respuesta N».
+- **Sello de la base:** se quitaron los textos «Toca el sello…» y «Este es el sello que recibe cada grupo…». El nombre que lleva el sello es el de la base real (en las vistas previas es una base de ejemplo llamada Atrio).
+
+## Cambios de la pantalla de base (2026-11-22, migración 0029, aplicada)
+- **Orden de las etapas:** ahora se califica primero el minijuego, luego la pregunta y por último la barra (`SCORE_ITEMS`). Cambia en todas las pantallas que las listan (base, corredor, matriz de Pasaportes, Excel de resultados).
+- **Avisos:** apurar a los grupos ya no pide un mensaje: solo confirmar o cancelar (aviso fijo «Apúrense: la base los está esperando»), y se quitó el texto de «les llega como notificación…». Se quitó también el texto de «cuando estén los dos grupos en tu base, confírmalo…». Todos los diálogos de la base usan `confirmDialog` (pregunta, detalles, verbo y ícono).
+- **Equipos en rotación (0029):** al calificar un cruce, la base ve la tarjeta «Equipos en rotación»: espera el aviso del coordinador y entonces confirma «Ya los dejé ir». El coordinador tiene en *En vivo* la tarjeta «Rotación · ronda N»: avisa a todas las bases (suena su teléfono) y ve cuántas ya confirmaron y cuáles faltan.
+- **Resultados:** tocar un equipo abre su foto en grande, como en la pantalla del corredor.
+- **Mi base:** una caja con el sello de la base; al tocarla se ve grande, con la mitología a la que pertenece y qué significa (`story` de cada sello).
+- **Círculo dorado:** vuelve el círculo dorado alrededor de la foto de la persona en su cuenta.
+
 ## Historial de puntajes (2026-11-22, migración 0028, aplicada)
 Como las Carreras no se eliminan, al desactivar una se guarda antes del reinicio su tabla final y cada punto de cada cruce (`event_archives`, con los nombres escritos). Pantalla nueva *Historial* en Preparación: la tabla final y, plegado, cada punto ronda por ronda; el coordinador puede borrar una copia.
 

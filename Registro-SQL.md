@@ -41,6 +41,10 @@ Historial de **todos los scripts SQL aplicados** en el proyecto de Supabase. Cad
 | 0026 | [`0026_committee_coordinators.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0026_committee_coordinators.sql) | 2026-11-20 | Un comité puede tener más de un coordinador (Caos tiene dos) |
 | 0027 | [`0027_more_committees.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0027_more_committees.sql) | 2026-11-21 | Una persona puede estar en más de un comité (los comités extra y cuáles coordina) |
 | 0028 | [`0028_event_archives.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0028_event_archives.sql) | 2026-11-22 | Historial de puntajes: al desactivar una Carrera se guarda su tabla final y cada punto antes del reinicio |
+| 0029 | [`0029_round_rotations.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0029_round_rotations.sql) | 2026-11-22 | Rotación de las bases: el coordinador avisa «ya pueden rotar» por ronda y cada base confirma que dejó ir a sus grupos |
+| 0030 | [`0030_question_answers.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0030_question_answers.sql) | 2026-11-22 | Cada base tiene mínimo 5 preguntas, cada una con su respuesta (hasta 10) |
+| 0031 | [`0031_targeted_alerts.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0031_targeted_alerts.sql) | 2026-11-22 | El aviso «apúrense» puede ir a un solo grupo del cruce (`alerts.team_id`) |
+| 0032 | [`0032_event_phases.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0032_event_phases.sql) | 2026-11-22 | Los cuatro estados de la Carrera (`events.phase`), `event_action()`, las bases solo actúan con la Carrera Iniciada y el reloj de demora cuenta desde el aviso de rotación |
 | — | [`push_setup.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/push_setup.sql) | _pendiente_ | Guarda la clave del envío y programa la revisión cada 10 s (se corre una vez, con tu clave) |
 | — | [`seed_admin.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/seed_admin.sql) | 2026-11-15 | Crea el primer administrador y la Carrera inicial (no es una migración; se corre una vez) |
 
@@ -486,6 +490,46 @@ Quienes tienen que apurarse son los corredores; el coordinador y la base son qui
 **Verificación** `tests/db/event-archives-0028.test.ts` (copia antes del reinicio, nada si no se jugó, una copia por desactivación, sobrevive al borrado, solo el coordinador).
 
 **Cómo revertir** `drop trigger events_archive_scores on public.events; drop function public.events_archive_scores(); drop function public.archive_event_scores(uuid); drop table public.event_archives;` (se pierde el historial guardado).
+
+## 0029 — La rotación entre rondas
+
+**Qué cambia** Tablas `round_rotations` (una fila por Carrera y ronda: el coordinador avisa que ya pueden rotar) y `rotation_acks` (una fila por rotación y base: la base confirma que dejó ir a sus dos grupos), ambas en Realtime. Solo el coordinador avisa; cada pantalla lee las rotaciones de su Carrera; una base solo confirma por sí misma, una vez y mientras su Carrera está activa. `reset_event_progress` también borra las rotaciones al desactivar la Carrera (las confirmaciones se van en cascada).
+
+**Por qué** Para cuadrar las bases a una distancia parecida, nadie se va hasta que todas terminan: el coordinador avisa y cada base confirma. Sin esta migración las pantallas siguen funcionando, sin la tarjeta de rotación, y *En vivo* avisa que falta.
+
+**Verificación** `tests/db/round-rotations-0029.test.ts` (quién avisa, quién lee, una confirmación por base, reinicio al desactivar).
+
+**Cómo revertir** `drop table public.rotation_acks; drop table public.round_rotations;` y volver a crear `reset_event_progress` como en la 0020.
+
+## 0030 — Cinco preguntas con su respuesta
+
+**Qué cambia** `base_questions.answer` (la respuesta, hasta 600 caracteres), la posición de una pregunta sube de 3 a 10 y `event_problems` exige, para activar una Carrera, que cada base tenga **al menos 5 preguntas con su respuesta** (las que no tienen respuesta no cuentan). Las respuestas se leen igual que las preguntas: solo el coordinador y la base. Las Carreras que ya están activas siguen funcionando; la regla se aplica la próxima vez que se active una.
+
+**Por qué** El inductor necesita tener a la mano la respuesta de cada pregunta que puede hacer. Las bases de la Carrera de prueba tienen 3 preguntas sin respuesta: hay que completarlas en *Bases* antes de volver a activarla (el *seed* nuevo ya trae 5 con respuesta).
+
+**Verificación** `tests/db/question-answers-0030.test.ts` (una Carrera completa no tiene problemas, con menos de 5 o sin respuestas no se activa y dice cuántas tiene, hasta 10 preguntas) y las pruebas de la base y de la Carrera de prueba, que ahora crean 5 preguntas con respuesta.
+
+**Cómo revertir** `alter table public.base_questions drop column answer;`, volver a poner `check (position between 1 and 3)` (falla si hay preguntas 4 a 10) y recrear `event_problems` como en la 0019.
+
+## 0031 — Avisos a un solo grupo
+
+**Qué cambia** `alerts.team_id` (opcional): si está, el aviso «apúrense» es solo para los corredores de ese grupo; sin él va a los dos grupos del cruce, como antes. El grupo tiene que jugar ese cruce (`alerts_team_check`), un corredor solo lee los avisos de su cruce que son para los dos grupos o para el suyo (`alerts_read`, con el ayudante `is_runner_of_team`), `alerts_push` notifica solo a los corredores del grupo elegido y el límite de 20 s entre avisos de una base cuenta por destinatario (apurar al grupo A y enseguida al B se puede).
+
+**Por qué** A veces uno de los dos grupos ya llegó a la base y el aviso le llega igual. La base ahora elige: a ambos o a un grupo en concreto. Sin esta migración todo sigue funcionando, pero apurar a un solo grupo falla (el aviso a los dos no).
+
+**Verificación** `tests/db/targeted-alerts-0031.test.ts` (sin grupo llega a los dos, con grupo solo a ese, el grupo debe jugar el cruce, cada corredor lee lo suyo, el límite cuenta por destinatario).
+
+**Cómo revertir** `alter table public.alerts drop column team_id;` y volver a crear `alerts_read`, `alerts_push` y `alerts_rate_limit` como en la 0019, y `drop function public.alerts_team_check() cascade; drop function public.is_runner_of_team(uuid);`.
+
+## 0032 — Los estados de la Carrera y el reloj desde la rotación
+
+**Qué cambia** `events.phase` (`disabled`, `enabled`, `started`, `finished`), `started_at` y `finished_at`. `is_active` sigue existiendo y siempre es «la fase no es `disabled`» (el trigger `events_a_sync_phase` los mantiene iguales y solo deja hacer los pasos válidos; poner `is_active = true` equivale a Iniciada, así que lo anterior sigue funcionando). `event_action(event, acción)` es la única puerta del coordinador: `enable` (valida la lista de pendientes y que no haya otra Carrera activa), `start`, `finish`, `disable` (desde Habilitada o Terminada: guarda el historial y reinicia el avance como siempre) y `reset` (solo desde Terminada: borra el avance SIN historial y deja la Carrera Habilitada). Los tres triggers que reaccionan a desactivar (`events_reset_on_deactivate`, `events_archive_stamps`, `events_archive_scores`) ahora escuchan también `phase`. Una base solo actúa (`staff_can_act`: confirmar llegada, calificar, avisar, confirmar la rotación) con la Carrera Iniciada; leer sigue igual y el coordinador corrige en cualquier estado. `check_delays()` solo corre con la Carrera Iniciada y cuenta desde el aviso de rotación de la ronda anterior (o desde que terminó el cruce, si no hubo aviso o es más tarde).
+
+**Por qué** El coordinador quiere abrir la Carrera a las bases antes del día (Habilitada: ven todo con los botones desactivados y un tutorial), iniciar el reloj en el momento exacto, bloquear al terminar para validar, y poder repetir pruebas (Reiniciar). El reloj debe empezar cuando los grupos pueden salir, no cuando terminó su cruce. Las Carreras activas al aplicarla quedan Iniciadas.
+
+**Verificación** `tests/db/event-phases-0032.test.ts` (transiciones y quién las hace, bloqueo de las bases por estado, reiniciar sin historial, deshabilitar con historial, reloj desde la rotación).
+
+**Cómo revertir** Recrear `scores_base_insert`, `alerts_base_insert` (0019), `confirm_arrival` (0007), `acks_insert` (0029) y `check_delays` (0016) con `is_staff_of_match` / `e.is_active`; recrear los tres triggers con `after update of is_active`; `drop function public.event_action(uuid, text), public.staff_can_act(uuid); drop trigger events_a_sync_phase on public.events; alter table public.events drop column phase, drop column started_at, drop column finished_at;`.
 
 ## Plantilla para nuevos registros
 
