@@ -5,7 +5,7 @@ Foto del proyecto al **2026-11-22**, para retomar el trabajo en una conversació
 ## Dónde está todo
 - Repositorio: `https://github.com/zdan13l/CarreApp` (rama `main`; Vercel despliega solo en ~15 s). Carpeta local: `C:\Users\zdan1\Downloads\Carrera2710`.
 - Wiki: `https://github.com/zdan13l/CarreApp.wiki.git` (rama `master`). Se publica copiando `docs/wiki/*.md` a un clon de la wiki y haciendo push.
-- Base de datos: Supabase; **las migraciones `0001` a `0027` están aplicadas** (la `0023` el 2026-11-19; la `0024` el 2026-11-19/20; la `0025` y la `0026` el 2026-11-20 y la `0027` el 2026-11-21). El usuario las aplica a mano en el SQL Editor; ver el registro.
+- Base de datos: Supabase; **las migraciones `0001` a `0028` están aplicadas** (la `0028` el 2026-11-22; la `0023` el 2026-11-19; la `0024` el 2026-11-19/20; la `0025` y la `0026` el 2026-11-20 y la `0027` el 2026-11-21). El usuario las aplica a mano en el SQL Editor; ver el registro.
 
 ## Qué hace la app (resumen)
 Roles: **coordinador** (PC), **inductor de base** y **corredor** (iPhone). Cada Carrera es una edición con grupos, bases, usuarios, cruces (cronograma) y puntajes. Solo una Carrera activa a la vez.
@@ -36,7 +36,7 @@ Una Carrera activa a la vez; solo se elimina una Carrera desactivada; cada perso
 3. **Volver a correr el agente `carreapp-tester`** tras los últimos bloques (admin en dos modos, reinicio al desactivar, notificaciones, privacidad 0019) y actualizar `Informe-de-pruebas.md`.
 4. Menores: la guía "Prueba en vivo" ya explica los dos modos y el reinicio al finalizar; las contraseñas de 6 caracteres siguen permitidas (lo exige Supabase y las plantillas).
 5. **Rediseño Visado, por revisar con teléfonos:** ver los sellos con fotos reales de las bases (mala luz u oscuras pesan menos), la transición entre pestañas en iPhone y el momento del sello con la base confirmando de verdad. El pasaporte y el visado no tienen aún prueba de extremo a extremo (solo pruebas estáticas y de la librería de sellos).
-6. Antes del día real: no publicar en `main` durante la Carrera (el mapa no está en el precaché) y dejar la real activa. **Las Carreras no se eliminan:** al terminar se desactivan y se quedan como historial del coordinador (con sus grupos, bases, usuarios y cronograma). Así las fotos de los grupos y de las bases siguen vivas y el sello dorado del pasaporte no queda vacío. Ojo: al desactivar se reinician sus puntajes (los sellos de los pasaportes se archivan antes). Eliminar solo sirve para una Carrera de prueba que sobre.
+6. Antes del día real: no publicar en `main` durante la Carrera (el mapa no está en el precaché) y dejar la real activa. **Las Carreras no se eliminan:** al terminar se desactivan y se quedan como historial del coordinador (con sus grupos, bases, usuarios y cronograma). Así las fotos de los grupos y de las bases siguen vivas y el sello dorado del pasaporte no queda vacío. Al desactivar se reinician sus puntajes, pero antes se guardan en el *Historial* (0028) y los sellos de los pasaportes se archivan. Eliminar solo sirve para una Carrera de prueba que sobre.
 
 ## Cómo trabajar (convenciones del usuario)
 - Habla en español; el código y los comentarios van en inglés, la interfaz en español.
