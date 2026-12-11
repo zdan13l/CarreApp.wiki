@@ -2,11 +2,15 @@
 
 Registro cronológico de lo que se hizo, por bloque. Los más recientes arriba.
 
+## El corredor solo escucha sus cruces (2026-12-11)
+
+Con 22 grupos, cada cambio en un cruce de la carrera llegaba a todos los teléfonos (Postgres Changes cuenta un mensaje por oyente), y al cerrar varias bases a la vez eso podía pasar de los 100 mensajes por segundo del plan gratis. `useRealtimeReload` ahora acepta una tabla con su filtro (`{ table, filter }`) y la pantalla del corredor sigue `matches` solo con `team_a=eq.<su grupo>` y `team_b=eq.<su grupo>`: recibe los cambios de sus propios cruces. Los puntajes ya le llegaban solo de sus cruces (RLS). Los borrados no pasan por un filtro: los cubre el refresco de 20 s. Sin cambios en la base de datos. La pantalla de la base sigue escuchando `matches` entera (son 11 teléfonos); se puede filtrar por `base_id` si en el simulacro el pico se ve apretado.
+
 ## Pruebas de 11 bases y 22 grupos y lo que salió de ellas (2026-12-11, migración 0070)
 
 El agente `carreapp-tester` simuló la carrera real (11 bases, 22 grupos, 121 cruces, 11 rondas) contra las migraciones de verdad: todo pasó, y dejó `tests/db/carrera-22-grupos.test.ts` y `tests/db/delays-paridad-22.test.ts` (calendario, fases, rondas de descanso, empates, avisos a 44 teléfonos, GPS, privacidad, y que `check_delays()` y `lateTeams()` nombran siempre los mismos pares). De su informe se arregló:
 
-- **Tope de recordatorios de demora (0070):** `check_delays()` ya no repite «Llevas X min en el traslado» cada 30 s sin fin: cada grupo atrasado lo recibe al pasarse del tiempo y se le recuerda cada 2 minutos, como máximo 4 veces (tabla `delay_reminders`, sin lectura para nadie). En el teléfono del corredor el sonido sigue la misma cuenta (`useRepeatingAlert(…, 120000, 4)`); el cartel queda mientras dure la demora. **Aplicar la 0070 a mano** (sin ella todo sigue como antes).
+- **Tope de recordatorios de demora (0070):** `check_delays()` ya no repite «Llevas X min en el traslado» cada 30 s sin fin: cada grupo atrasado lo recibe al pasarse del tiempo y se le recuerda cada 2 minutos, como máximo 4 veces (tabla `delay_reminders`, sin lectura para nadie). En el teléfono del corredor el sonido sigue la misma cuenta (`useRepeatingAlert(…, 120000, 4)`); el cartel queda mientras dure la demora. La 0070 quedó aplicada en producción el 2026-12-11.
 - **«Bases sin confirmar llegada» para el coordi** (`UnconfirmedBanner`, `lib/unconfirmed.ts`): una franja arriba de cualquier pantalla del panel mientras la carrera está iniciada. Aparece cuando un grupo lleva más de 2 minutos de más hacia una base que no confirmó la llegada, suena una vez por cada caso nuevo (no en bucle) y ofrece «Avisar a la base» y el camino al Radar.
 - **Notificaciones que no se borran entre sí:** el service worker retira solo los recordatorios de demora anteriores (etiqueta `late-…`); un aviso del coordi («Receso 5 min») queda en la pantalla de bloqueo hasta que la persona lo cierre.
 - **El corredor descarga solo sus cruces** (unos 11 en vez de 121) y el número de rondas aparte.
