@@ -2,6 +2,12 @@
 
 Registro cronológico de lo que se hizo, por bloque. Los más recientes arriba.
 
+## Bases: la foto en la tarjeta y la edición en una ventana (2026-12-11)
+
+- **Qué cambió (paso 4):** cada base es una tarjeta con la foto del lugar, lo que tiene y lo que le falta como marcas que se tocan, y el sello que imprime. *Editar base* abre una ventana con cuatro pestañas (El lugar, Preguntas, Mapa, Equipo) en vez de estirar la tarjeta en un formulario muy largo; los usuarios se asignan en una ventana, sin listas desplegables, y la lista aparte «El sello de cada base» desaparece porque el sello se elige en la tarjeta.
+- **Detalle:** cerrar la ventana con cambios sin guardar pregunta antes, y Escape cierra solo la ventana de encima.
+- **Pruebas:** `npm run check` completo (1285) y revisión en la vista de prueba a tamaño de computador y de celular. Sin migraciones. No probado con una cuenta real: guardar, subir foto, asignar usuario y cambiar sello contra Supabase.
+
 ## Cronograma desde la ronda 1 y rondas de descanso (2026-12-11)
 
 - Las bases forman un círculo y de cada una salen dos grupos en sentidos contrarios: en Cruces se ordenan las bases, se elige la ronda 1 y la app escribe las demás (con bases impares nadie repite rival en la vuelta).
@@ -10,6 +16,7 @@ Registro cronológico de lo que se hizo, por bloque. Los más recientes arriba.
 - La salida de cada base es una fila de tarjetas siempre visible, sin desplegables: grupos y bases se eligen en una ventana con su foto o sello.
 - Se quitaron los avisos de Cruces: es una pantalla de preparación.
 - Ya no se crea nada a mano en Cruces (ni cruce, ni ronda): todo sale de *armar rondas*. Salió la cifra de enfrentamientos posibles; la tarjeta de rondas tiene una casilla por ronda (cabe con 11 bases), los botones de llenar y borrar son nuevos y el recorrido se ve de un grupo a la vez.
+- La carga desde un archivo tampoco trae cruces: salieron de las plantillas de Word y Excel y de la carrera de prueba. Un archivo viejo con esa hoja se carga igual, con un aviso de que se arman en el paso 5.
 
 ## Cruces: rondas como tableros y el recorrido de cada grupo (2026-12-10)
 
