@@ -83,6 +83,8 @@ Historial de **todos los scripts SQL aplicados** en el proyecto de Supabase. Cad
 | 0068 | [`0068_iniciar_exige_cruces.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0068_iniciar_exige_cruces.sql) | 2026-12-11 | Una carrera no se puede iniciar sin cruces |
 | 0069 | [`0069_centro_de_avisos.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0069_centro_de_avisos.sql) | 2026-12-11 | Centro de avisos: avisos a todas las bases, todos los grupos, una base o un grupo, y «Entendido» |
 | 0070 | [`0070_tope_de_recordatorios_de_demora.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0070_tope_de_recordatorios_de_demora.sql) | 2026-12-11 | Los avisos de demora se recuerdan cada 2 min, como máximo 4 veces por grupo |
+| 0071 | [`0071_companeros_en_la_base.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0071_companeros_en_la_base.sql) | 2026-12-11 | El pasaporte dice con quién estás en la base (como ya decía con quién corres) |
+| 0072 | [`0072_gente_del_pasaporte.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/migrations/0072_gente_del_pasaporte.sql) | 2026-12-12 | El pasaporte enseña con foto a la pareja del grupo, al coordi y a los compañeros de cada comité y a la generación |
 | — | [`push_setup.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/push_setup.sql) | _pendiente_ | Guarda la clave del envío y programa la revisión cada 10 s (se corre una vez, con tu clave) |
 | — | [`seed_admin.sql`](https://github.com/zdan13l/CarreApp/blob/main/supabase/seed_admin.sql) | 2026-11-15 | Crea el primer administrador y la Carrera inicial (no es una migración; se corre una vez) |
 
@@ -1023,3 +1025,29 @@ Quienes tienen que apurarse son los corredores; el coordinador y la base son qui
 **Aplicada en producción:** sí, el 2026-12-11 (la aplicó el mantenedor a mano en el SQL Editor). Sin ella todo funcionaba como antes (los recordatorios sin tope).
 
 **Cómo revertir.** Volver a correr `check_delays()` de la 0032 y `drop table public.delay_reminders`.
+
+## 0071 — Con quién estás en la base (2026-12-11)
+
+**Qué cambia.** `my_passport_context()` devuelve en `partners` los otros inductores del mismo grupo (como antes) y también los de la misma base. Mismas columnas y mismo permiso.
+
+**Por qué.** La página «Tu grupo / Tu base» del pasaporte muestra con quién corres o con quién estás en la base. Para una base no había de dónde sacar los nombres.
+
+**Verificación.** `tests/db/passports-0023.test.ts` (compañeros de grupo y de base) y, a mano, `select * from public.my_passport_context();` iniciando sesión como un inductor de base. Si no se aplica, el pasaporte funciona igual y dice «Nadie más contigo en esta base todavía».
+
+**Aplicada en producción:** no todavía (la aplica el mantenedor a mano en el SQL Editor).
+
+**Cómo revertir.** Volver a correr la definición de `my_passport_context()` de la 0025.
+
+## 0072 — La gente del pasaporte (2026-12-12)
+
+**Qué cambia.** Función nueva `my_passport_people()`: para la persona que inició sesión devuelve, con nombre, apodo y foto, a quien comparte su grupo o su base en cada inducción (`partner`), a quien está en cada uno de sus comités de esa inducción y si lo coordina (`committee`) y a quien es de su misma generación (`generation`; una generación doble comparte con cualquiera de sus dos). Deja fuera a quien está deshabilitado en esa inducción y a quien ya no tiene el pasaporte activo.
+
+**Por qué.** El pasaporte enseña a la pareja del grupo con su foto, al coordi de cada comité con sus compañeros y, en la hoja de la generación, a quienes son de ella. `my_passport_context()` solo daba los nombres del grupo o de la base.
+
+**Seguridad.** Solo devuelve filas de los propios registros de quien llama y solo nombre, apodo y foto: ninguna tabla se abre y quien no tiene pasaporte (el coordinador de la app) recibe una lista vacía.
+
+**Verificación.** `tests/db/passports-0023.test.ts` («the people of the passport»). A mano: `select * from public.my_passport_people();` iniciando sesión como un inductor. Si no se aplica, el pasaporte sigue abriendo: la pareja se ve con iniciales y las hojas de comité y generación no traen gente.
+
+**Aplicada en producción:** no todavía (la aplica el mantenedor a mano en el SQL Editor).
+
+**Cómo revertir.** `drop function public.my_passport_people();`
