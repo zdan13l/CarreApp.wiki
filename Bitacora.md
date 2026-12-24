@@ -2,6 +2,14 @@
 
 Registro cronológico de lo que se hizo, por bloque. Los más recientes arriba.
 
+## El pasaporte, quinta mano: la Cruz San Pedro Claver, el texto de cada insignia editable y nada de palabras cortadas (2026-12-23)
+
+- **La Cruz San Pedro Claver, una sola vez.** Una hoja nueva (`kind: 'cruz'`) va justo después del documento de identidad y antes de las hojas de insignia: explica qué es la Cruz (una de las distinciones más altas de la Javeriana, que se entrega cada año hacia la fiesta del santo a un estudiante de cada carrera de pregrado por sus calidades humanas y su compromiso con los ideales javerianos) y por qué importa en la comunidad. Las hojas de «Tu insignia» ya no la repiten: hablan solo de la carrera. Dibuja la medalla de la app (`CruzClaver`, `MedallaBadge` general con «S. Pedro Claver» y el escudo de la Universidad en el esmalte; `contain` muestra el escudo entero). No había foto oficial a mano: si el coordinador la tiene, se cambia ese dibujo. Tocar la medalla la abre en grande (`CruzStory`). En el índice entra en «Tu identidad».
+- **El texto de cada insignia lo escribe el coordinador.** En `/admin/insignias`, cada tarjeta (la general y las de los cinco grupos) tiene «Editar texto»: una ventana emergente con el texto (párrafos separados por una línea en blanco, hasta 1500 caracteres) y «Volver al texto de la app». Se guarda en `badges.passport_text` (migración **0073**; `lib/badgeTexts.ts` lo guarda en memoria cuando `loadCatalog` lo lee). Sin texto propio se usa el de la app; antes de aplicar la 0073 todo sigue funcionando con los textos por defecto.
+- **Sin guiones al cortar palabras.** Todo el pasaporte (hojas, cartas, comités, insignias) usa `hyphens: none`; para que el texto justificado no abra huecos, las hojas tienen menos margen lateral, `text-wrap: pretty` y un espaciado de palabras algo más cerrado.
+- **Portada solo con el logo del grupo.** Sin la placa ni el aro doble: queda el logo dorado del grupo, más grande, en la app y en el PDF.
+- **PDF.** Página de la Cruz (el escudo se convierte en PNG para que se dibuje dentro de otro SVG), insignias con párrafos propios y la portada sin placa.
+
 ## El pasaporte, tercera mano: portada dorada, hojas propias de insignia y generación, la canción como aviso y la gente con foto (2026-12-12)
 
 - **Portada.** El logo del grupo de carrera vuelve a ir **dorado** (`GroupLogo gold`) sobre la placa azul; el color del grupo se queda en las hojas de papel (la de la subtemática).
@@ -17,6 +25,20 @@ Registro cronológico de lo que se hizo, por bloque. Los más recientes arriba.
 - La hoja de identidad dejó de ser plana: una tarjeta con la foto de marco grueso, el apodo grande y el grupo de carrera, una banda dorada con un chip, las casillas de datos con una franja del color del grupo y, al pie, un código de barras con el usuario y el número del pasaporte.
 - Todo se imprime con el color del grupo de carrera (`groupStyle`): el color puro para los dibujos y uno más oscuro para las letras, de modo que un grupo claro (amarillo) se lea sobre el papel. El logo del grupo es la marca de agua de la hoja.
 - El PDF dibuja lo mismo (`mixHex`, `barcode`); la canción se escribe en una línea porque ahí no hay aviso.
+
+### La portada con grabado propio, el botón de abrir y la zona de lectura óptica (2026-12-23)
+
+- La portada dice solo «Inducción» (antes «Inducción Javeriana»), en la app y en el PDF.
+- El remolino del fondo de la app ya no está en la portada: tiene su propio grabado de seguridad (anillos finos dorados que nacen en el medallón y en las dos esquinas de abajo, sobre una trama de tela), más una sombra en el lomo. El PDF dibuja los mismos anillos.
+- «Toca para abrir» es ahora una pastilla de lámina dorada con una huella y un anillo que late hacia afuera (`pp-hint`; quieto si el teléfono pide menos movimiento). En un teléfono bajito la portada aprieta el aire para que todo quepa.
+- La zona de lectura óptica (las dos líneas `P<PUJ<<…`) respira: las «<» del relleno van más suaves, hay más espacio entre letras y entre líneas, tanto en la portada como en cada hoja y en el PDF. La hoja de identidad se apretó un poco para seguir cabiendo entera.
+- El papel de las hojas suma anillos finos en dos esquinas, además del grano. En el PDF, el texto de la hoja de insignia ya no se pisa con la zona de lectura.
+
+### La hoja de identidad, quieta y centrada (2026-12-23)
+
+- La universidad y el nombre van centrados, en la app y en el PDF.
+- Se quitaron la etiqueta dorada «Inductor» bajo la foto y la franja dorada «Documento de identidad · PUJ». El dato de entrada dice solo «Ingresó».
+- La hoja es estática: todo el contenido cabe sin desplazarse (el alto libre se reparte entre los bloques; la foto es más grande en teléfonos altos y se encoge en los bajitos, donde además se quitan las barras del código; con doble carrera la foto y los espacios se achican). Solo se desplazaría como último recurso.
 
 ## El pasaporte, segunda mano: logo de cada grupo, hoja con textura, cierre y sellos que se estampan (2026-12-11)
 
